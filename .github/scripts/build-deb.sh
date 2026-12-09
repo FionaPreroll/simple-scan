@@ -66,6 +66,17 @@ if [ ! -d debian ]; then
         sed -i -E "s/libadwaita-1-dev \(>= [^)]*\)/libadwaita-1-dev (>= $adw_min)/" debian/control
         echo "Build-Depends: libadwaita-1-dev (>= $adw_min), as in meson.build"
     fi
+
+    # Debian's packaging targets unstable and may use a debhelper compat
+    # level that this release's debhelper does not offer yet (trixie: 13).
+    dh_max=$(apt-cache show --no-all-versions debhelper \
+        | grep '^Provides:' \
+        | grep -o 'debhelper-compat (= [0-9]*)' | grep -o '[0-9]*' | sort -n | tail -n1)
+    dh_want=$(grep -o 'debhelper-compat (= [0-9]*)' debian/control | grep -o '[0-9]*' || true)
+    if [ -n "$dh_max" ] && [ -n "$dh_want" ] && [ "$dh_want" -gt "$dh_max" ]; then
+        sed -i "s/debhelper-compat (= $dh_want)/debhelper-compat (= $dh_max)/" debian/control
+        echo "::notice::Lowered debhelper compat level from $dh_want to $dh_max for this release"
+    fi
 fi
 
 # --- Version ---------------------------------------------------------------
