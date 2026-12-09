@@ -1,17 +1,12 @@
 name: Flatpak
 
+# Called from ci.yml, which runs on pushes to main, pull requests and
+# by hand, and publishes the results of main as a release.
 on:
-  push:
-    branches: [main]
-  pull_request:
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   flatpak:

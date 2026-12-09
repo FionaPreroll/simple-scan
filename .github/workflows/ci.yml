@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Pull requests: only the newest push matters. main: let every run
+  # finish, so a release is never cut off halfway.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  debian:
+    uses: ./.github/workflows/debian.yml
+
+  flatpak:
+    uses: ./.github/workflows/flatpak.yml
+
+  release:
+    name: Release
+    needs: [debian, flatpak]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+
+      - name: Collect release files
+        run: |
+          mkdir release
+          {
+            echo "Automatic build of \`main\` at ${GITHUB_SHA::8} ($(date -u '+%Y-%m-%d %H:%M UTC'))."
+            echo "This release is replaced on every push to \`main\`."
+            echo
+            echo "| File | Contents |"
+            echo "| --- | --- |"
+          } > notes.md
+          for suite in trixie testing; do
+            deb=$(ls artifacts/simple-scan-debian-$suite/simple-scan_*.deb)
+            cp "$deb" "release/simple-scan-$suite-amd64.deb"
+            echo "| \`simple-scan-$suite-amd64.deb\` | Debian $suite: \`$(basename "$deb")\` |" >> notes.md
+          done
+          cp artifacts/*flatpak*/*.flatpak release/simple-scan-x86_64.flatpak
+          echo "| \`simple-scan-x86_64.flatpak\` | Flatpak bundle, GNOME 50 runtime from Flathub, branch \`fork\` |" >> notes.md
+          (cd release && sha256sum * > SHA256SUMS)
+          cat >> notes.md <<'EOF'
+
+          ### Install
+
+          Debian 13 (trixie):
+
+          ```
+          sudo apt install ./simple-scan-trixie-amd64.deb
+          ```
+
+          Flatpak (next to a Flathub install, if there is one):
+
+          ```
+          flatpak install --user simple-scan-x86_64.flatpak
+          flatpak run org.gnome.SimpleScan//fork
+          ```
+          EOF
+          ls -l release
+          cat notes.md
+
+      - name: Publish rolling release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          gh release delete "$TAG" --cleanup-tag --yes || true
+          gh release create "$TAG" release/* \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "Latest build (${GITHUB_SHA::8})" \
+            --notes-file notes.md
