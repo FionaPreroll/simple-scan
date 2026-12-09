@@ -1251,6 +1251,31 @@ msgstr ""
 "Rufen Sie »%s --help« auf, um eine vollständige Liste der verfügbaren "
 "Befehlszeilenoptionen zu erhalten."
 
+#: data/ui/preferences-dialog.ui
+msgctxt "preferences group"
+msgid "Saving"
+msgstr "Speichern"
+
+#: data/ui/preferences-dialog.ui
+msgid ""
+"Name suggested when saving a new document. %Y, %m, %d, %H, %M and %S are "
+"replaced by year, month, day, hour, minute and second."
+msgstr ""
+"Vorgeschlagener Name beim Speichern eines neuen Dokuments. %Y, %m, %d, %H, %M "
+"und %S werden durch Jahr, Monat, Tag, Stunde, Minute und Sekunde ersetzt."
+
+#: data/ui/preferences-dialog.ui
+msgid "File Name _Template"
+msgstr "Dateinamen-_Vorlage"
+
+#: data/ui/preferences-dialog.ui
+msgid "Reset to Default"
+msgstr "Auf Standard zurücksetzen"
+
+#: data/ui/preferences-dialog.ui
+msgid "Example"
+msgstr "Beispiel"
+
 #~ msgctxt "shortcut window"
 #~ msgid "Scan a single page"
 #~ msgstr "Eine einzelne Seite vom Scanner einscannen"
