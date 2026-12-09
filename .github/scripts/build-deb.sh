@@ -7,8 +7,9 @@
 # where build dependencies can be installed with apt.
 #
 # Packaging: uses debian/ from this repository if it exists. Otherwise the
-# packaging is fetched from the Debian GNOME team's repository on Salsa, and
-# Debian patches that no longer apply to this tree are dropped.
+# packaging is fetched from the Debian GNOME team's repository on Salsa,
+# Debian patches that no longer apply to this tree are dropped, and the
+# libadwaita build dependency follows the minimum version in meson.build.
 #
 # Version: <upstream version from meson.build>+git<date>.<commit>-1~<suite>,
 # so every CI build gets a unique version that sorts above the release it is
@@ -56,6 +57,14 @@ if [ ! -d debian ]; then
             fi
         done
         cp "$tmp/series" debian/patches/series
+    fi
+
+    # The fork may require an older libadwaita than Debian's packaging does
+    # (e.g. to build on trixie): take the minimum version from meson.build.
+    adw_min=$(sed -n "s/.*dependency *( *'libadwaita-1', *version: *'>= *\([0-9.]*\)'.*/\1/p" meson.build)
+    if [ -n "$adw_min" ]; then
+        sed -i -E "s/libadwaita-1-dev \(>= [^)]*\)/libadwaita-1-dev (>= $adw_min)/" debian/control
+        echo "Build-Depends: libadwaita-1-dev (>= $adw_min), as in meson.build"
     fi
 fi
 
