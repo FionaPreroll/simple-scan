@@ -79,6 +79,10 @@ private class PreferencesDialog : Adw.PreferencesDialog
     [GtkChild]
     private unowned Gtk.Switch postproc_keep_original_switch;
     [GtkChild]
+    private unowned Gtk.Label scan_shortcut_label;
+    [GtkChild]
+    private unowned Gtk.Button scan_shortcut_reset_button;
+    [GtkChild]
     private unowned Adw.EntryRow filename_template_row;
     [GtkChild]
     private unowned Gtk.Button filename_template_reset_button;
@@ -208,6 +212,9 @@ private class PreferencesDialog : Adw.PreferencesDialog
             settings.set_int ("page-delay", page_delay_toggles.active_name.to_int() * 1000);
         });
 
+        update_scan_shortcut_row ();
+        settings.changed["scan-shortcut"].connect (() => update_scan_shortcut_row ());
+
         // Postprocessing settings
         var postproc_enabled = settings.get_boolean ("postproc-enabled");
         postproc_enable_switch.set_active (postproc_enabled);
@@ -263,6 +270,41 @@ private class PreferencesDialog : Adw.PreferencesDialog
                 break;
         }
         filename_preview_row.subtitle = Markup.escape_text (name + "." + extension);
+    }
+
+    private void update_scan_shortcut_row ()
+    {
+        var accel = settings.get_string ("scan-shortcut").strip ();
+
+        uint key = 0;
+        Gdk.ModifierType mods = 0;
+        if (accel != "")
+            Gtk.accelerator_parse (accel, out key, out mods);
+
+        if (key != 0)
+            scan_shortcut_label.label = Gtk.accelerator_get_label (key, mods);
+        else
+            /* Preferences Dialog: Shown instead of a key combination when the scan shortcut is disabled */
+            scan_shortcut_label.label = _("Disabled");
+
+        scan_shortcut_reset_button.visible = settings.get_user_value ("scan-shortcut") != null;
+    }
+
+    [GtkCallback]
+    private void scan_shortcut_row_activated_cb (Adw.ActionRow row)
+    {
+        var window = new ShortcutCaptureWindow (get_root () as Gtk.Window,
+                                                /* Title of the window to record the scan shortcut */
+                                                _("Set Scan Shortcut"),
+                                                "app.scan");
+        window.shortcut_selected.connect ((accel) => { settings.set_string ("scan-shortcut", accel); });
+        window.present ();
+    }
+
+    [GtkCallback]
+    private void scan_shortcut_reset_clicked_cb (Gtk.Button button)
+    {
+        settings.reset ("scan-shortcut");
     }
 
     private void toggle_postproc_visibility(bool enabled) {

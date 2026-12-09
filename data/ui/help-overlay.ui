@@ -10,6 +10,12 @@
             <property name="title" translatable="yes" context="shortcut window">Scanning</property>
             <child>
               <object class="GtkShortcutsShortcut">
+                <property name="action-name">app.scan</property>
+                <property name="title" translatable="yes" context="shortcut window">Start scan with the selected scan type (configurable in Preferences)</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkShortcutsShortcut">
                 <property name="action-name">app.scan_single</property>
                 <property name="title" translatable="yes" context="shortcut window">Scan a single page</property>
               </object>
