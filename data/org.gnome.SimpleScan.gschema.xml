@@ -77,6 +77,11 @@
       <summary>Delay in millisecond between pages</summary>
       <description>Delay in millisecond between pages.</description>
     </key>
+    <key name="scan-shortcut" type="s">
+      <default>'&lt;Control&gt;Return'</default>
+      <summary>Keyboard shortcut to start a scan</summary>
+      <description>Keyboard shortcut (in GTK accelerator format, e.g. '&lt;Control&gt;Return' or 'F5') that starts a scan with the currently selected scan type, like clicking the scan button. An empty string disables the shortcut.</description>
+    </key>
     <key name="postproc-enabled" type="b">
       <default>false</default>
       <summary>Whether or not postprocessing is enabled</summary>

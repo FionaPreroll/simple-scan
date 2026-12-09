@@ -110,6 +110,39 @@
                 </child>
               </object>
             </child>
+            <child>
+              <object class="AdwActionRow" id="scan_shortcut_row">
+                <property name="title" translatable="yes" comments="Preferences Dialog: Label for the keyboard shortcut that starts a scan">Scan S_hortcut</property>
+                <property name="subtitle" translatable="yes" comments="Preferences Dialog: Explains the scan shortcut setting">Start a scan with the selected scan type</property>
+                <property name="use_underline">True</property>
+                <property name="activatable">True</property>
+                <signal name="activated" handler="scan_shortcut_row_activated_cb" swapped="no"/>
+                <child>
+                  <object class="GtkLabel" id="scan_shortcut_label">
+                    <property name="valign">center</property>
+                    <style>
+                      <class name="dim-label"/>
+                    </style>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkButton" id="scan_shortcut_reset_button">
+                    <property name="valign">center</property>
+                    <property name="icon_name">edit-undo-symbolic</property>
+                    <property name="tooltip_text" translatable="yes" comments="Preferences Dialog: Tooltip of the button that resets the scan shortcut">Reset to Default</property>
+                    <signal name="clicked" handler="scan_shortcut_reset_clicked_cb" swapped="no"/>
+                    <style>
+                      <class name="flat"/>
+                    </style>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkImage">
+                    <property name="icon_name">go-next-symbolic</property>
+                  </object>
+                </child>
+              </object>
+            </child>
           </object>
         </child>
         <child>

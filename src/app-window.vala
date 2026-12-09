@@ -21,6 +21,7 @@ public class AppWindow : Adw.ApplicationWindow
         { "new_document", new_document_cb },
         { "scan_type", scan_type_action_cb, "s", "'single'"},
         { "document_hint", document_hint_action_cb, "s", "'text'"},
+        { "scan", scan_cb },
         { "scan_single", scan_single_cb },
         { "scan_adf", scan_adf_cb },
         { "scan_batch", scan_batch_cb },
@@ -831,6 +832,38 @@ public class AppWindow : Adw.ApplicationWindow
         set_document_hint(hint, true);
     }
 
+    private void scan_cb ()
+    {
+        /* Same as clicking the scan button: scan with the selected scan type */
+        if (scanning || !scan_button.visible || !scan_button.sensitive)
+            return;
+
+        scan_button_clicked_cb (scan_button);
+    }
+
+    private void update_scan_shortcut ()
+    {
+        var app = Application.get_default () as Gtk.Application;
+        var accel = settings.get_string ("scan-shortcut").strip ();
+
+        uint key;
+        Gdk.ModifierType mods;
+        if (accel != "" && Gtk.accelerator_parse (accel, out key, out mods) && key != 0)
+            app.set_accels_for_action ("app.scan", { accel });
+        else
+        {
+            if (accel != "")
+                warning ("Ignoring invalid scan shortcut '%s'", accel);
+            app.set_accels_for_action ("app.scan", {});
+        }
+
+        /* The keyboard shortcuts window only reads the accelerators when it
+         * is set up, so tell it to refresh them */
+        var help_overlay = get_help_overlay ();
+        if (help_overlay != null)
+            GLib.Signal.emit_by_name (help_overlay, "keys-changed");
+    }
+
     private void scan_single_cb ()
     {
         var options = make_scan_options ();
@@ -1416,6 +1449,8 @@ public class AppWindow : Adw.ApplicationWindow
         app.set_accels_for_action ("app.quit", { "<Ctrl>Q" });
         app.set_accels_for_action ("app.preferences", { "<Ctrl>comma" });
         app.set_accels_for_action ("win.show-help-overlay", { "<Ctrl>question" });
+        update_scan_shortcut ();
+        settings.changed["scan-shortcut"].connect (() => update_scan_shortcut ());
 
         var gear_menu = new Menu ();
         var section = new Menu ();

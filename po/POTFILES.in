@@ -15,4 +15,5 @@ src/drivers-dialog.vala
 src/page.vala
 src/preferences-dialog.vala
 src/scanner.vala
+src/shortcut-capture-window.vala
 src/simple-scan.vala
