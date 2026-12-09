@@ -1,0 +1,14 @@
+#!/usr/bin/make -f
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+export DEB_LDFLAGS_MAINT_APPEND = -Wl,-O1 -Wl,-z,defs
+
+%:
+	dh $@ --without single-binary
+
+# We only use dh_gnome to automatically run dh_translations in Ubuntu
+override_dh_gnome:
+
+# trixie's dh_gnome_clean regenerates debian/control from debian/control.in,
+# which this packaging no longer ships.
+override_dh_gnome_clean:
