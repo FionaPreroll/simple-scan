@@ -846,8 +846,8 @@ public class AppWindow : Adw.ApplicationWindow
         var app = Application.get_default () as Gtk.Application;
         var accel = settings.get_string ("scan-shortcut").strip ();
 
-        uint key;
-        Gdk.ModifierType mods;
+        uint key = 0;
+        Gdk.ModifierType mods = 0;
         if (accel != "" && Gtk.accelerator_parse (accel, out key, out mods) && key != 0)
             app.set_accels_for_action ("app.scan", { accel });
         else
