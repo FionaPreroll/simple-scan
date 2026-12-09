@@ -405,7 +405,10 @@ public class AppWindow : Adw.ApplicationWindow
 
             /* Default filename to use when saving document. */
             /* To that filename the extension will be added, eg. "Scanned Document.pdf" */
-            save_dialog.initial_name = (_("Scanned Document") + "." + mime_type_to_extension (save_format));
+            var name = expand_filename_template (settings.get_string ("filename-template"), new DateTime.now_local ());
+            if (name == null)
+                name = _("Scanned Document");
+            save_dialog.initial_name = name + "." + mime_type_to_extension (save_format);
         }
         
         var filters = new ListStore (typeof (Gtk.FileFilter));
@@ -1745,4 +1748,35 @@ private class CropActions
         else
             crop_set.set_state (crop_name);
     }
+}
+
+/* Expands a file name template such as "%Y-%m-%d %H-%M-%S Scan" for the given time.
+ * The result has no extension: a known extension typed into the template
+ * (e.g. "Scan.jpg") is dropped, since the one of the selected format is appended.
+ * Returns null if the template is empty or does not give a usable name. */
+public string? expand_filename_template (string template, DateTime time)
+{
+    var t = template.strip ();
+    if (t == "")
+        return null;
+
+    string? name = time.format (t);
+    if (name == null)
+        return null;
+
+    /* Directory separators are not allowed in a file name */
+    name = name.replace ("/", "-").strip ();
+
+    var dot = name.last_index_of_char ('.');
+    if (dot > 0)
+    {
+        var extension = name.substring (dot + 1).down ();
+        if (extension == "pdf" || extension == "jpg" || extension == "jpeg" || extension == "png" || extension == "webp")
+            name = name.substring (0, dot).strip ();
+    }
+
+    if (name == "" || name == "." || name == "..")
+        return null;
+
+    return name;
 }

@@ -28,3 +28,6 @@ jobs:
         with:
           manifest-path: build-aux/flatpak/fork/org.gnome.SimpleScan.json
           bundle: simple-scan.flatpak
+          # A restored .flatpak-builder cache makes the SDK update fail with
+          # "Invalid cross-device link" (first seen on PR #2), so build without it.
+          cache: false

@@ -211,6 +211,37 @@
         </child>
         <child>
           <object class="AdwPreferencesGroup">
+            <property name="title" translatable="yes" context="preferences group" comments="Preferences Dialog: Section label for saving settings">Saving</property>
+            <property name="description" translatable="yes" comments="Preferences Dialog: Explains the file name template. Keep the %-placeholders as they are.">Name suggested when saving a new document. %Y, %m, %d, %H, %M and %S are replaced by year, month, day, hour, minute and second.</property>
+            <child>
+              <object class="AdwEntryRow" id="filename_template_row">
+                <property name="title" translatable="yes" comments="Label of the entry for the file name template">File Name _Template</property>
+                <property name="use_underline">True</property>
+                <child type="suffix">
+                  <object class="GtkButton" id="filename_template_reset_button">
+                    <property name="valign">center</property>
+                    <property name="icon-name">edit-undo-symbolic</property>
+                    <property name="tooltip-text" translatable="yes" comments="Tooltip of the button that resets the file name template">Reset to Default</property>
+                    <style>
+                      <class name="flat"/>
+                    </style>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="AdwActionRow" id="filename_preview_row">
+                <property name="title" translatable="yes" comments="Label above an example file name produced by the file name template">Example</property>
+                <property name="subtitle-selectable">True</property>
+                <style>
+                  <class name="property"/>
+                </style>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="AdwPreferencesGroup">
             <property name="title" translatable="yes" comments="Preferences Dialog: Section label for postprocessing settings">Postprocessing</property>
             <child>
               <object class="AdwActionRow">
