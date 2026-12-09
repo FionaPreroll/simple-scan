@@ -17,6 +17,10 @@
 #                   from the release) instead of fetching it from GitHub's
 #                   attestation API by the file's SHA-256
 #
+# Without --bundle, all attestations GitHub has for the file are fetched
+# (through their "bundle_url" when the API does not inline the bundle) and
+# tried in turn; the file is OK if one of them verifies.
+#
 # Needs: cosign (2.4 or newer), curl, sha256sum, python3.
 # Exit status: 0 if every file verified, 1 otherwise.
 
@@ -57,12 +61,9 @@ fi
 [ ${#files[@]} -gt 0 ] || die "no files given (see --help)"
 
 # cosign 2.x needs --new-bundle-format for this bundle format; cosign 3
-# uses it by default and no longer has the flag.
-cosign_major=$(cosign version 2>&1 | sed -n 's/^GitVersion:[[:space:]]*v\{0,1\}\([0-9][0-9]*\)\..*/\1/p')
-[ -n "$cosign_major" ] || die "cannot tell the cosign version"
-if [ "$cosign_major" -lt 2 ]; then
-    die "cosign $cosign_major.x is too old, 2.4 or newer is needed"
-elif [ "$cosign_major" -eq 2 ]; then
+# uses it by default. Ask cosign itself: distribution builds (e.g. Debian's)
+# report "GitVersion: devel", so the version number cannot be parsed.
+if cosign verify-blob-attestation --help 2>&1 | grep -q -- '--new-bundle-format'; then
     bundle_flag=(--new-bundle-format)
 else
     bundle_flag=()
@@ -70,6 +71,71 @@ fi
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+
+# fetch.py REPO DIGEST OUTDIR: write every attestation bundle that GitHub's
+# API has for sha256:DIGEST to OUTDIR/N.json. The API usually leaves "bundle"
+# empty and links a snappy-compressed copy ("bundle_url") instead, so this
+# includes a small snappy decoder. Exit 1 if there is none.
+cat > "$tmp/fetch.py" <<'EOF'
+import json, sys, urllib.error, urllib.request
+
+def unsnappy(b):
+    n = shift = i = 0
+    while True:
+        c = b[i]; i += 1
+        n |= (c & 0x7f) << shift; shift += 7
+        if c < 0x80:
+            break
+    out = bytearray()
+    while i < len(b):
+        tag = b[i]; i += 1
+        kind = tag & 3
+        if kind == 0:
+            ln = tag >> 2
+            if ln >= 60:
+                nb = ln - 59
+                ln = int.from_bytes(b[i:i + nb], "little"); i += nb
+            ln += 1
+            out += b[i:i + ln]; i += ln
+            continue
+        if kind == 1:
+            ln = ((tag >> 2) & 7) + 4
+            off = ((tag >> 5) << 8) | b[i]; i += 1
+        elif kind == 2:
+            ln = (tag >> 2) + 1
+            off = int.from_bytes(b[i:i + 2], "little"); i += 2
+        else:
+            ln = (tag >> 2) + 1
+            off = int.from_bytes(b[i:i + 4], "little"); i += 4
+        if off == 0 or off > len(out):
+            raise ValueError("corrupt snappy data")
+        for _ in range(ln):
+            out.append(out[-off])
+    if len(out) != n:
+        raise ValueError("corrupt snappy data")
+    return bytes(out)
+
+def get(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "simple-scan-verify-release"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return r.read()
+
+repo, digest, outdir = sys.argv[1:4]
+try:
+    data = json.loads(get(f"https://api.github.com/repos/{repo}/attestations/sha256:{digest}"))
+except urllib.error.HTTPError as e:
+    sys.exit(1 if e.code == 404 else f"GitHub API: {e}")
+n = 0
+for att in data.get("attestations", []):
+    bundle = att.get("bundle")
+    if bundle is None and att.get("bundle_url"):
+        bundle = json.loads(unsnappy(get(att["bundle_url"])))
+    if bundle is not None:
+        with open(f"{outdir}/{n}.json", "w") as f:
+            json.dump(bundle, f)
+        n += 1
+sys.exit(0 if n else 1)
+EOF
 
 failed=0
 for f in "${files[@]}"; do
@@ -81,23 +147,32 @@ for f in "${files[@]}"; do
     digest=$(sha256sum "$f" | cut -d' ' -f1)
     echo "sha256: $digest"
 
+    bundles=()
     if [ -n "$bundle" ]; then
-        b=$bundle
+        bundles=("$bundle")
     else
-        b="$tmp/$digest.json"
-        if ! curl -fsSL "https://api.github.com/repos/$REPO/attestations/sha256:$digest" \
-                | python3 -c 'import sys, json; print(json.dumps(json.load(sys.stdin)["attestations"][0]["bundle"]))' \
-                > "$b" 2> /dev/null; then
+        mkdir "$tmp/$digest"
+        if ! python3 -I "$tmp/fetch.py" "$REPO" "$digest" "$tmp/$digest"; then
             echo "FAILED: GitHub has no attestation for this file (not built by $REPO CI, or modified)"
             failed=1; continue
         fi
+        bundles=("$tmp/$digest"/*.json)
     fi
 
-    if ! cosign verify-blob-attestation "$f" \
-            --bundle "$b" "${bundle_flag[@]}" \
-            --type slsaprovenance1 \
-            --certificate-oidc-issuer "$ISSUER" \
-            --certificate-identity "$IDENTITY" > "$tmp/cosign.log" 2>&1; then
+    # GitHub can hold several attestations for one file (e.g. a release
+    # attestation next to the build provenance): one of them must verify.
+    b=
+    for candidate in "${bundles[@]}"; do
+        if cosign verify-blob-attestation "$f" \
+                --bundle "$candidate" "${bundle_flag[@]}" \
+                --type slsaprovenance1 \
+                --certificate-oidc-issuer "$ISSUER" \
+                --certificate-identity "$IDENTITY" > "$tmp/cosign.log" 2>&1; then
+            b=$candidate
+            break
+        fi
+    done
+    if [ -z "$b" ]; then
         sed 's/^/  /' "$tmp/cosign.log"
         echo "FAILED: signature or provenance does not match"
         failed=1; continue
