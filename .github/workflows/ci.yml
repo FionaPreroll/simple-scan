@@ -28,11 +28,21 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # For signed build provenance (Sigstore) of the release files.
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       TAG: latest
     steps:
+      - uses: actions/checkout@v6
+        with:
+          path: src
+          sparse-checkout: build-aux/verify-release.sh
+          sparse-checkout-cone-mode: false
+
       - uses: actions/download-artifact@v8
         with:
           path: artifacts
@@ -71,13 +81,48 @@ jobs:
           flatpak install --user simple-scan-x86_64.flatpak
           flatpak run org.gnome.SimpleScan//fork
           ```
+
+          ### Verify
+
+          `simple-scan.sigstore.json` is the signed SLSA build provenance of the
+          `.deb` and `.flatpak` files (GitHub artifact attestation, keyless
+          Sigstore signature). `verify-release.sh` checks it with cosign
+          (2.4 or newer), no GitHub login needed.
+
+          Get the script once, at the commit of this build, and check that its
+          content is exactly what CI used (read it, too, if you like):
+
+          ```
+          curl -fsSLo verify-release.sh https://raw.githubusercontent.com/@REPO@/@SHA@/build-aux/verify-release.sh
+          echo "@SCRIPT_SHA256@  verify-release.sh" | sha256sum -c -
+          chmod +x verify-release.sh
+          ```
+
+          Then, for this and any later release:
+
+          ```
+          ./verify-release.sh --download          # download all files of "latest" and verify them
+          ./verify-release.sh simple-scan-trixie-amd64.deb   # or verify files you already have
+          ```
           EOF
+          sed -i -e "s|@REPO@|$GITHUB_REPOSITORY|" -e "s|@SHA@|$GITHUB_SHA|" \
+            -e "s|@SCRIPT_SHA256@|$(sha256sum src/build-aux/verify-release.sh | cut -d' ' -f1)|" notes.md
           ls -l release
           cat notes.md
+
+      - name: Attest build provenance
+        id: attest
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            release/*.deb
+            release/*.flatpak
 
       - name: Publish rolling release
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
+          cp "${{ steps.attest.outputs.bundle-path }}" release/simple-scan.sigstore.json
           gh release delete "$TAG" --cleanup-tag --yes || true
           gh release create "$TAG" release/* \
             --target "$GITHUB_SHA" \
