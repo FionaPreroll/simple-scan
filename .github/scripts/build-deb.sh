@@ -98,6 +98,13 @@ git archive --format=tar --prefix="${pkg}-${upstream_version}/" HEAD -- . ':(exc
 
 # --- Build -----------------------------------------------------------------
 apt-get build-dep -y --no-install-recommends ./
+
+# Older gnome-pkg-tools (trixie) regenerate debian/control from
+# debian/control.in in dh_gnome_clean; newer packaging no longer ships it.
+if [ ! -e debian/control.in ] && grep -qs 'control.in' /usr/bin/dh_gnome_clean; then
+    cp debian/control debian/control.in
+    echo "::notice::Added debian/control.in for this release's dh_gnome_clean"
+fi
 dpkg-buildpackage -us -uc -sa
 
 # --- Collect ---------------------------------------------------------------
