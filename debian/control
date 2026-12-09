@@ -1,0 +1,46 @@
+Source: simple-scan
+Section: gnome
+Maintainer: Debian GNOME Maintainers <pkg-gnome-maintainers@lists.alioth.debian.org>
+Uploaders:
+ Jeremy Bícha <jbicha@ubuntu.com>,
+ Jörg Frings-Fürst <debian@jff.email>,
+Standards-Version: 4.7.4
+Build-Depends:
+ appstream <!nocheck>,
+ debhelper-compat (= 13),
+ dh-sequence-gnome,
+ itstool,
+ libadwaita-1-dev (>= 1.7.0),
+ libcairo2-dev,
+ libcolord-dev,
+ libfribidi-dev,
+ libglib2.0-dev,
+ libgtk-4-dev (>= 4.15.2),
+ libgdk-pixbuf-2.0-dev,
+ libgusb-dev,
+ libjson-glib-dev,
+ libpackagekit-glib2-dev,
+ libsane-dev,
+ libwebp-dev,
+ libxml2-utils,
+ meson,
+ valac,
+ zlib1g-dev
+Vcs-Browser: https://salsa.debian.org/gnome-team/simple-scan
+Vcs-Git: https://salsa.debian.org/gnome-team/simple-scan.git
+Homepage: https://apps.gnome.org/SimpleScan/
+
+Package: simple-scan
+Architecture: linux-any
+Depends:
+ xdg-utils,
+ ${misc:Depends},
+ ${shlibs:Depends},
+Description: Simple Scanning Utility
+ Simple Scan is an easy-to-use application, designed to let users
+ connect their scanner and quickly have the image/document in an
+ appropriate format.
+ .
+ Simple Scan is basically a frontend for SANE - which is the same
+ backend as XSANE uses. This means that all existing scanners will
+ work and the interface is well tested.

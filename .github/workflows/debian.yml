@@ -1,0 +1,51 @@
+name: Debian package
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deb:
+    name: Debian ${{ matrix.suite }}
+    runs-on: ubuntu-latest
+    container: debian:${{ matrix.suite }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # trixie = Debian 13 (stable), testing = next release (forky)
+        suite: [trixie, testing]
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install packaging tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential ca-certificates devscripts dpkg-dev equivs \
+            git patch quilt xz-utils
+
+      - uses: actions/checkout@v6
+        with:
+          path: src
+          fetch-depth: 1
+
+      - name: Build packages
+        working-directory: src
+        run: |
+          git config --global --add safe.directory "$PWD"
+          .github/scripts/build-deb.sh ../out
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: simple-scan-debian-${{ matrix.suite }}
+          path: out/
+          if-no-files-found: error
