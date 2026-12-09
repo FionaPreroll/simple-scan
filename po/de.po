@@ -1251,6 +1251,63 @@ msgstr ""
 "Rufen Sie »%s --help« auf, um eine vollständige Liste der verfügbaren "
 "Befehlszeilenoptionen zu erhalten."
 
+#. Shortcut window: Configurable shortcut to start a scan
+#: data/ui/help-overlay.ui:14
+msgctxt "shortcut window"
+msgid "Start scan with the selected scan type (configurable in Preferences)"
+msgstr "Scan mit dem gewählten Scan-Typ starten (in den Einstellungen änderbar)"
+
+#. Preferences Dialog: Label for the keyboard shortcut that starts a scan
+#: data/ui/preferences-dialog.ui
+msgid "Scan S_hortcut"
+msgstr "Scan-Tastenkür_zel"
+
+#. Preferences Dialog: Explains the scan shortcut setting
+#: data/ui/preferences-dialog.ui
+msgid "Start a scan with the selected scan type"
+msgstr "Startet einen Scan mit dem gewählten Scan-Typ"
+
+#. Preferences Dialog: Tooltip of the button that resets the scan shortcut
+#: data/ui/preferences-dialog.ui
+msgid "Reset to Default"
+msgstr "Auf Standard zurücksetzen"
+
+#. Preferences Dialog: Shown instead of a key combination when the scan shortcut is disabled
+#: src/preferences-dialog.vala
+msgid "Disabled"
+msgstr "Deaktiviert"
+
+#. Title of the window to record the scan shortcut
+#: src/preferences-dialog.vala
+msgid "Set Scan Shortcut"
+msgstr "Scan-Tastenkürzel festlegen"
+
+#. Shortcut capture window: Main instruction
+#: src/shortcut-capture-window.vala
+msgid "Press the new keyboard shortcut"
+msgstr "Neues Tastenkürzel drücken"
+
+#. Shortcut capture window: Hint below the main instruction
+#: src/shortcut-capture-window.vala
+msgid "Press Esc to cancel or Backspace to disable the shortcut."
+msgstr "Esc bricht ab, die Rücktaste deaktiviert das Tastenkürzel."
+
+#. Shortcut capture window: Error shown when the pressed key can't be used
+#: src/shortcut-capture-window.vala
+msgid "This key can not be used as a shortcut."
+msgstr "Diese Taste kann nicht als Tastenkürzel verwendet werden."
+
+#. Shortcut capture window: Error shown when a printable key is pressed without Ctrl/Alt
+#: src/shortcut-capture-window.vala
+msgid "Letters, digits and the space bar need to be combined with Ctrl or Alt."
+msgstr "Buchstaben, Ziffern und die Leertaste müssen mit Strg oder Alt kombiniert werden."
+
+#. Shortcut capture window: Error shown when the shortcut is already in use. %s is replaced with the shortcut, e.g. “Ctrl+S”
+#: src/shortcut-capture-window.vala
+#, c-format
+msgid "%s is already used by another action."
+msgstr "%s wird bereits von einer anderen Aktion verwendet."
+
 #~ msgctxt "shortcut window"
 #~ msgid "Scan a single page"
 #~ msgstr "Eine einzelne Seite vom Scanner einscannen"
