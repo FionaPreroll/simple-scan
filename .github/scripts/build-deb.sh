@@ -6,7 +6,7 @@
 # Run from the top of the source tree, inside a Debian system (or container)
 # where build dependencies can be installed with apt.
 #
-# Packaging: uses debian/ from this repository if it exists. Otherwise the
+# Packaging: uses debian/ from this repository as it is. Without one, the
 # packaging is fetched from the Debian GNOME team's repository on Salsa,
 # Debian patches that no longer apply to this tree are dropped, and the
 # libadwaita build dependency follows the minimum version in meson.build.
@@ -41,6 +41,7 @@ if [ ! -d debian ]; then
     done
     [ -d "$tmp/pkg/debian" ] || { echo "::error::Could not fetch debian/ from $SALSA_URL"; exit 1; }
     cp -a "$tmp/pkg/debian" debian
+    fetched=1
 
     # Keep only the Debian patches that still apply on top of this tree.
     if [ -s debian/patches/series ]; then
@@ -79,6 +80,11 @@ if [ ! -d debian ]; then
         # Below compat 14, dh_auto_install of a single binary package
         # installs straight into debian/<package>, not debian/tmp, so an
         # .install file that picks files from debian/tmp has nothing to find.
+        # Compat 14 also adds ${misc:Depends} and ${shlibs:Depends} by itself.
+        if [ "$dh_max" -lt 14 ] && ! grep -q 'shlibs:Depends' debian/control; then
+            sed -i -E '/^Package:/,/^$/{s/^Depends:[[:space:]]*/Depends: ${misc:Depends}, ${shlibs:Depends}, /}' debian/control
+            echo "::notice::Added \${misc:Depends}, \${shlibs:Depends} for compat $dh_max"
+        fi
         if [ "$dh_max" -lt 14 ] && [ "$(grep -c '^Package:' debian/control)" -eq 1 ]; then
             for f in debian/*.install debian/install; do
                 [ -e "$f" ] || continue
@@ -111,7 +117,7 @@ apt-get build-dep -y --no-install-recommends ./
 
 # Older gnome-pkg-tools (trixie) regenerate debian/control from
 # debian/control.in in dh_gnome_clean; newer packaging no longer ships it.
-if [ ! -e debian/control.in ] && grep -qs 'control.in' /usr/bin/dh_gnome_clean; then
+if [ -n "${fetched:-}" ] && [ ! -e debian/control.in ] && grep -qs 'control.in' /usr/bin/dh_gnome_clean; then
     cp debian/control debian/control.in
     echo "::notice::Added debian/control.in for this release's dh_gnome_clean"
 fi
