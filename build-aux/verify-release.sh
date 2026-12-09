@@ -179,7 +179,7 @@ for f in "${files[@]}"; do
     fi
 
     # The provenance is verified now; show where the file comes from.
-    python3 - "$b" <<'EOF'
+    python3 -I - "$b" <<'EOF'
 import base64, json, sys
 bundle = json.load(open(sys.argv[1]))
 stmt = json.loads(base64.b64decode(bundle["dsseEnvelope"]["payload"]))
