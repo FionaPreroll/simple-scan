@@ -78,7 +78,8 @@ public class ShortcutCaptureWindow : Adw.Window
         var key_controller = new Gtk.EventControllerKey ();
         key_controller.propagation_phase = Gtk.PropagationPhase.CAPTURE;
         key_controller.key_pressed.connect (key_pressed_cb);
-        add_controller (key_controller);
+        /* Gtk.ShortcutManager also has an add_controller (), so pick the widget one */
+        ((Gtk.Widget) this).add_controller (key_controller);
     }
 
     private static bool is_modifier_key (uint keyval)
