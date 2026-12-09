@@ -76,6 +76,16 @@ if [ ! -d debian ]; then
     if [ -n "$dh_max" ] && [ -n "$dh_want" ] && [ "$dh_want" -gt "$dh_max" ]; then
         sed -i "s/debhelper-compat (= $dh_want)/debhelper-compat (= $dh_max)/" debian/control
         echo "::notice::Lowered debhelper compat level from $dh_want to $dh_max for this release"
+        # Below compat 14, dh_auto_install of a single binary package
+        # installs straight into debian/<package>, not debian/tmp, so an
+        # .install file that picks files from debian/tmp has nothing to find.
+        if [ "$dh_max" -lt 14 ] && [ "$(grep -c '^Package:' debian/control)" -eq 1 ]; then
+            for f in debian/*.install debian/install; do
+                [ -e "$f" ] || continue
+                rm "$f"
+                echo "::notice::Removed $f (single binary package, compat $dh_max)"
+            done
+        fi
     fi
 fi
 
