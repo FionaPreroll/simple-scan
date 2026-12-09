@@ -37,6 +37,12 @@ jobs:
       GH_REPO: ${{ github.repository }}
       TAG: latest
     steps:
+      - uses: actions/checkout@v6
+        with:
+          path: src
+          sparse-checkout: build-aux/verify-release.sh
+          sparse-checkout-cone-mode: false
+
       - uses: actions/download-artifact@v8
         with:
           path: artifacts
@@ -79,19 +85,28 @@ jobs:
           ### Verify
 
           `simple-scan.sigstore.json` is the signed SLSA build provenance of the
-          `.deb` and `.flatpak` files (Sigstore, keyless). Check a file with
-          cosign, no GitHub login needed:
+          `.deb` and `.flatpak` files (GitHub artifact attestation, keyless
+          Sigstore signature). `verify-release.sh` checks it with cosign
+          (2.4 or newer), no GitHub login needed.
+
+          Get the script once, at the commit of this build, and check that its
+          content is exactly what CI used (read it, too, if you like):
 
           ```
-          cosign verify-blob-attestation simple-scan-trixie-amd64.deb \
-            --bundle simple-scan.sigstore.json --new-bundle-format \
-            --type slsaprovenance1 \
-            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-            --certificate-identity https://github.com/FionaPreroll/simple-scan/.github/workflows/ci.yml@refs/heads/main
+          curl -fsSLo verify-release.sh https://raw.githubusercontent.com/@REPO@/@SHA@/build-aux/verify-release.sh
+          echo "@SCRIPT_SHA256@  verify-release.sh" | sha256sum -c -
+          chmod +x verify-release.sh
           ```
 
-          Or with the GitHub CLI: `gh attestation verify simple-scan-trixie-amd64.deb --repo FionaPreroll/simple-scan`
+          Then, for this and any later release:
+
+          ```
+          ./verify-release.sh --download          # download all files of "latest" and verify them
+          ./verify-release.sh simple-scan-trixie-amd64.deb   # or verify files you already have
+          ```
           EOF
+          sed -i -e "s|@REPO@|$GITHUB_REPOSITORY|" -e "s|@SHA@|$GITHUB_SHA|" \
+            -e "s|@SCRIPT_SHA256@|$(sha256sum src/build-aux/verify-release.sh | cut -d' ' -f1)|" notes.md
           ls -l release
           cat notes.md
 
