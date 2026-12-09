@@ -78,6 +78,12 @@ private class PreferencesDialog : Adw.PreferencesDialog
     private unowned Gtk.Entry postproc_args_entry;
     [GtkChild]
     private unowned Gtk.Switch postproc_keep_original_switch;
+    [GtkChild]
+    private unowned Adw.EntryRow filename_template_row;
+    [GtkChild]
+    private unowned Gtk.Button filename_template_reset_button;
+    [GtkChild]
+    private unowned Adw.ActionRow filename_preview_row;
 
     static string get_dpi_label (DpiItem device) {
         return device.label;
@@ -224,6 +230,39 @@ private class PreferencesDialog : Adw.PreferencesDialog
         postproc_keep_original_switch.notify["active"].connect (() => {
             settings.set_boolean ("postproc-keep-original", postproc_keep_original_switch.active);
         });
+
+        // File name template
+        filename_template_row.set_text (settings.get_string ("filename-template"));
+        update_filename_preview ();
+        filename_template_row.changed.connect (() => {
+            settings.set_string ("filename-template", filename_template_row.get_text ());
+            update_filename_preview ();
+        });
+        filename_template_reset_button.clicked.connect (() => {
+            settings.reset ("filename-template");
+            filename_template_row.set_text (settings.get_string ("filename-template"));
+        });
+    }
+
+    private void update_filename_preview ()
+    {
+        var name = expand_filename_template (filename_template_row.get_text (), new DateTime.now_local ());
+        if (name == null)
+            name = _("Scanned Document");
+        var extension = "pdf";
+        switch (settings.get_string ("save-format"))
+        {
+            case "image/jpeg":
+                extension = "jpg";
+                break;
+            case "image/png":
+                extension = "png";
+                break;
+            case "image/webp":
+                extension = "webp";
+                break;
+        }
+        filename_preview_row.subtitle = Markup.escape_text (name + "." + extension);
     }
 
     private void toggle_postproc_visibility(bool enabled) {
