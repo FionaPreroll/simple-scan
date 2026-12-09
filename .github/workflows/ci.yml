@@ -81,6 +81,6 @@ jobs:
           gh release delete "$TAG" --cleanup-tag --yes || true
           gh release create "$TAG" release/* \
             --target "$GITHUB_SHA" \
-            --prerelease \
+            --latest \
             --title "Latest build (${GITHUB_SHA::8})" \
             --notes-file notes.md
